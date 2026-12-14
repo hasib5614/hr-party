@@ -40,9 +40,9 @@ nav{align-items:flex-end;gap:2px}nav button{background:none;font-size:12px;paddi
 <button id="fam" data-t="fam"></button><div class="box" id="fform" hidden><input id="fname" maxlength="30"><button id="fcreate" data-t="fcreate"></button></div><p data-t="live"></p><div id="list"></div></section>
 <section id="other" hidden></section><section id="prof" hidden><h3>ID: <span id="sid"></span></h3><p><span data-t="code"></span>: <b id="code"></b></p><input id="name" maxlength="20"><button id="save" data-t="save"></button><div id="langbox"><select id="lang" aria-label="Language"><option value="en">English</option><option value="bn">বাংলা</option><option value="hi">हिन्दी</option></select></div><button id="out" data-t="out"></button></section>
 <nav><button id="nh">🏠<br><span data-t="home"></span></button><button id="nr">🚪<br>Room</button><button id="live">🎙️<br>LIVE</button><button id="nc">💬<br>Chat</button><button id="np">👤<br><span data-t="prof"></span></button></nav></div>
-<div id="big" role="status" hidden></div><div id="rocket">🚀</div><div id="game" hidden><button id="close">✕ Close</button><h2>💎 HR Treasure · Round <span id="round">1</span></h2><div class="g3" id="board"></div><div class="chips" id="chips"></div>
-<p>Practice balance: <b id="bal"></b><br>Today’s winning: <b id="won">0</b></p><p id="res"></p><p>Result: <span id="hist"></span></p><small>🥩x45: every 40 min · 🍖x25: after 15 then 30 min · 🍢x15: every 22 min. Others are random.<br>Practice only. Your wallet coins do not change.</small></div>
-<div id="room" hidden><h3 id="title"></h3><div id="host"></div><div class="seats" id="seats"></div><p>🚀 <span id="rk"></span><progress id="bar" style="width:100%"></progress></p><div class="chips"><button data-g="1">🌹1M</button><button data-g="5">🎂5M</button><button data-g="20">🚗20M</button></div><button id="play">💎 Treasure Hunter</button><div id="chat"></div><input id="text" maxlength="200" ><button id="send" data-t="send"></button><button id="leave" data-t="leave"></button></div>
+<div id="big" role="status" hidden></div><div id="rocket">🚀</div><div id="game" hidden><button id="close">✕ Close</button><h2>💎 HR Treasure · Round <span id="round">1</span></h2><button id="myh">My History</button><button id="top">Top 20</button><div id="thl"></div><div class="g3" id="board"></div><div class="chips" id="chips"></div>
+<p>Practice balance: <b id="bal"></b><br>Today’s winning: <b id="won">0</b></p><p id="res"></p><p>Result: <span id="hist"></span></p><small>Special rounds come at set times. Practice only. Your wallet coins do not change.</small></div>
+<div id="room" hidden><h3 id="title"></h3><div id="host"></div><div class="seats" id="seats"></div><p>🚀 <span id="rk"></span><progress id="bar" style="width:100%"></progress></p><button id="menu" aria-label="Games">⠿ Games</button><button id="gbtn">🎁 Send Gift</button><button id="play">💎 Treasure Hunter</button><div id="chat"></div><input id="text" maxlength="200" ><button id="send" data-t="send"></button><button id="leave" data-t="leave"></button></div>
 <p id="msg" role="status"></p></main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -85,9 +85,9 @@ let room='',seat=0,subs=[],listSub=null,myName='';
 async function leave(){subs.forEach(f=>f());subs=[];if(room&&seat&&auth.currentUser)await db.doc('rooms/'+room+'/seats/'+seat).delete().catch(()=>{});room='';seat=0;$('room').hidden=true;$('me').hidden=!auth.currentUser}
 function enter(id,title,theme){try{const v=JSON.parse(localStorage.getItem('seen')||'[]').filter(x=>x[0]!==id);localStorage.setItem('seen',JSON.stringify([[id,title,theme],...v].slice(0,10)))}catch(e){}$('room').style.background='linear-gradient(160deg,'+BG[theme||0]+')';
 $('host').innerHTML='<i></i>👑 Host';$('host').firstChild.textContent=title[0];
-let last=null;subs.push(db.doc('rooms/'+id).onSnapshot(x=>{const v=(x.data()||{}).rocket||0,lv=NEED.filter(n=>v>=n*1e6).length;$('rk').textContent=lv<5?'Level '+(lv+1)+': '+(v/1e6-(NEED[lv-1]||0))+'M / '+(NEED[lv]-(NEED[lv-1]||0))+'M':'All levels complete';$('bar').max=NEED[lv]-(NEED[lv-1]||0)||1;$('bar').value=lv<5?v/1e6-(NEED[lv-1]||0):1;if(last!==null&&lv>last)launch();last=lv},fail));room=id;$('me').hidden=true;$('room').hidden=false;$('title').textContent=title;$('chat').textContent='';
+let last=null;subs.push(rankRef(id).onSnapshot(q=>{let v=0,king=null;q.forEach(x=>{const r=x.data();v+=r.amount;if(!king||r.amount>king.amount)king=r});const lv=NEED.filter(n=>v>=n*1e6).length,base=(NEED[lv-1]||0);$('rk').textContent=lv<5?'Lv'+(lv+1)+' '+fm(v-base*1e6)+'/'+fm((NEED[lv]-base)*1e6):'MAX';$('bar').max=lv<5?NEED[lv]-base:1;$('bar').value=lv<5?v/1e6-base:1;if(last!==null&&lv>last){launch();showKing(king)}last=lv},fail));room=id;$('me').hidden=true;$('room').hidden=false;$('title').textContent=title;$('chat').textContent='';
 const ref=db.collection('rooms/'+id+'/seats');
-subs.push(ref.onSnapshot(q=>{const m={};q.forEach(x=>m[x.id]=x.data());seat=0;$('seats').textContent='';for(let i=1;i<=8;i++){const b=document.createElement('button'),o=m[i];if(o&&o.uid===auth.currentUser.uid)seat=i;const c=document.createElement('i');c.textContent=o?o.name[0]:'🎙';if(o)b.className='taken';b.append(c,o?o.name:''+i);
+subs.push(ref.onSnapshot(q=>{const m={};q.forEach(x=>m[x.id]=x.data());seat=0;$('seats').textContent='';for(let i=1;i<=12;i++){const b=document.createElement('button'),o=m[i];if(o&&o.uid===auth.currentUser.uid)seat=i;const c=document.createElement('i');c.textContent=o?o.name[0]:'🎙';if(o)b.className='taken';b.append(c,o?o.name:''+i);
 b.onclick=async()=>{try{if(seat===i){await ref.doc(''+i).delete()}else if(!o){if(seat)await ref.doc(''+seat).delete();await ref.doc(''+i).set({uid:auth.currentUser.uid,name:myName})}}catch(e){fail(e)}};$('seats').append(b)}},fail));
 subs.push(db.collection('rooms/'+id+'/msgs').orderBy('at').limitToLast(30).onSnapshot(q=>{$('chat').textContent='';q.forEach(x=>{const p=document.createElement('div');p.textContent=x.data().name+': '+x.data().text;$('chat').append(p)});$('chat').scrollTop=1e6},fail))}
 $('leave').onclick=leave;$('out').onclick=async()=>{await leave();auth.signOut()};
@@ -109,7 +109,7 @@ const IT=[['🍢',15],['🍊',5],['🍖',25],['🍒',5],['🍋',5],['🥩',45],[
 const f=fm;
 let chip=CH[0],bets=IT.map(()=>0),bal=0,won=0,left=20,clockId,hist=[],busy=false,done=0,round=0;
 const MS=23000,hit=(n,every,at=0)=>Math.floor(((n+1)*MS-at)/every)>Math.floor((n*MS-at)/every),MIN=60000;
-function pick(n){if(hit(n,40*MIN))return 5;if(hit(n,45*MIN,15*MIN)||hit(n,45*MIN))return 2;if(hit(n,22*MIN))return 0;
+function pick(n){if(hit(n,120*MIN))return"hot";if(hit(n,30*MIN))return"five";if(hit(n,40*MIN))return 5;if(hit(n,45*MIN,15*MIN)||hit(n,45*MIN))return 2;if(hit(n,22*MIN))return 0;
 let x=Math.imul(n^(n>>>16),2246822519);x=Math.imul(x^(x>>>13),3266489917);x=(x^(x>>>16))>>>0;const R=[1,3,4,6,7];let r=x/4294967296*R.reduce((t,i)=>t+1/IT[i][1],0),k=0;while(k<4&&(r-=1/IT[R[k]][1])>0)k++;return R[k]}
 const cell=IT.map((x,i)=>{const b=document.createElement('button');b.onclick=()=>{if(busy)return;if(bal<chip)return $('res').textContent='Not enough practice coins';bal-=chip;bets[i]+=chip;draw()};return b});
 const clock=document.createElement('div');clock.id='clock';[...cell.slice(0,4),clock,...cell.slice(4)].forEach(x=>$('board').append(x));
@@ -118,8 +118,9 @@ function draw(){cell.forEach((b,i)=>{b.innerHTML=IT[i][0]+'<small>x'+IT[i][1]+(b
 function tick(){const now=Date.now(),n=Math.floor(now/MS),t=Math.floor(now%MS/1000);
 if(n!==round){round=n;busy=false;cell.forEach(c=>c.classList.remove('win'))}
 if(t<20){left=20-t;return draw()}
-if(done===n)return;done=n;busy=true;left=0;const w=pick(n),placed=bets.reduce((a,b)=>a+b,0),prize=bets[w]*IT[w][1];bal+=prize;won+=prize;hist=[IT[w][0],...hist].slice(0,8);
-cell[w].classList.add('win');$('hist').textContent=hist.join(' ');$('res').textContent=IT[w][0]+' · You placed '+f(placed)+' · You won '+f(prize);bets.fill(0);draw();
+if(done===n)return;done=n;busy=true;left=0;const w=pick(n),W=w==='hot'?[0,2,5,7]:w==='five'?[1,3,4,6]:[w],placed=bets.reduce((a,b)=>a+b,0),prize=W.reduce((t,i)=>t+bets[i]*IT[i][1],0),icons=W.map(i=>IT[i][0]).join('');bal+=prize;won+=prize;hist=[icons,...hist].slice(0,8);
+W.forEach(i=>cell[i].classList.add('win'));$('hist').textContent=hist.join(' ');$('res').textContent=icons+' · You placed '+f(placed)+' · You won '+f(prize);
+if(placed)saveTH('Picked '+bets.map((v,i)=>v?IT[i][0]+f(v):'').filter(Boolean).join(' ')+' · Result '+icons+' · Won '+f(prize));bets.fill(0);draw();
 if(prize>=1e7)db.collection('wins').add({uid:auth.currentUser.uid,name:myName,sid:$('sid').textContent,amount:prize,at:firebase.firestore.FieldValue.serverTimestamp()}).catch(fail)}
 $('play').onclick=()=>{if(!bal)bal=1e8;$('game').hidden=false;round=Math.floor(Date.now()/MS);done=Date.now()%MS>=20000?round:0;busy=!!done;tick();clearInterval(clockId);clockId=setInterval(tick,500)};
 $('close').onclick=()=>{bal+=bets.reduce((a,b)=>a+b,0);bets.fill(0);$('game').hidden=true;clearInterval(clockId)};
@@ -161,7 +162,7 @@ function wallet(s){add(s,'h2','MY WALLET');const c=add(s,'div','Coins Balance',n
 const d=add(s,'div','Diamonds Balance',null,'card');add(d,'b',fm(me.diamonds||0),null,'big');add(d,'button','Diamond Exchange',()=>go(exchange),'g');row(s,'🕒 History',()=>go(history_))}
 function recharge(s){add(s,'h2','RECHARGE');const c=add(s,'div',ADM,null,'card');c.style.whiteSpace='pre-line';contactLinks(s)}
 function exchange(s){add(s,'h2','DIAMOND EXCHANGE');add(s,'div','💎 '+fm(me.diamonds||0)+'     🪙 '+fm(me.coins),null,'card');[1e6,1e7,1e8,1e9,1e10].forEach(d=>row(s,'💎 '+fm(d)+' = 🪙 '+fm(d*.4),async()=>{try{await load();if((me.diamonds||0)<d)return pop('Not enough diamonds');await uref().update({diamonds:FV().increment(-d),coins:FV().increment(d*.4)});log('Diamond exchange '+fm(d)+' +'+fm(d*.4)+' coins');await load();go(exchange,true);pop('Congratulations! You have successfully exchanged '+fm(d*.4)+' coins.')}catch(e){fail(e)}}))}
-function gifts(s){add(s,'h2','MY GIFTS');add(s,'div','Received gifts will appear here in a coming update.',null,'card')}
+let gifts=function(s){add(s,'h2','MY GIFTS');add(s,'div','Received gifts will appear here in a coming update.',null,'card')}
 function badges(s){add(s,'h2','MY BADGE');const g=add(s,'div','',null,'two');[['👑 VIP Gold',me.coins>=1e9],['🎰 Rich King',me.coins>=5e8],['🌟 Room Star',me.roomBonus],['🐉 Gift King',false],['⭐ Lucky Star',!!me.sid],['🏆 Top Host',false]].forEach(([n,ok])=>add(g,'div',n+(ok?'\nUnlocked':'\n🔒 Locked'),null,'card').style.whiteSpace='pre-line')}
 function history_(s){add(s,'h2','MY HISTORY');const h=readH();h.forEach(t=>add(s,'div',t,null,'card'));if(!h.length)add(s,'div','No history on this phone yet.',null,'card')}
 function settings(s){add(s,'h2','SETTINGS');add(s,'div',myName+' · ID '+$('sid').textContent,null,'card');
@@ -181,5 +182,67 @@ $('np').onclick=async()=>{try{await load();stack=[];go(profile)}catch(e){fail(e)
 $('nh').addEventListener('click',()=>$('sheet').hidden=true);
 const rc=new URLSearchParams(location.search).get('ref');if(rc)$('ref').value=rc;
 const enter0=enter;enter=(id,title,theme)=>{enter0(id,title,theme);const e=localStorage.getItem('entry');if(e)db.collection('rooms/'+id+'/msgs').add({uid:auth.currentUser.uid,name:myName,text:'entered with '+e,at:FV().serverTimestamp()}).catch(()=>{})};
+</script>
+<style>#gp{position:fixed;left:0;right:0;bottom:0;max-height:75vh;overflow:auto;background:#1b1150;border-top:2px solid #ffc83d;border-radius:22px 22px 0 0;padding:12px;z-index:6}#gp[hidden]{display:none}
+#gl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#gl button{padding:6px 2px;font-size:11px;background:#ffffff14}#gl i{display:block;font:32px sans-serif}
+#mute{position:fixed;right:10px;top:10px;width:auto;z-index:10;border-radius:50%;padding:8px 10px;background:#0008}
+#fx{position:fixed;left:0;right:0;top:35%;text-align:center;font-size:120px;z-index:8;pointer-events:none}#fx.on{animation:boom 2.5s forwards}@keyframes boom{0%{transform:scale(0);opacity:0}30%{transform:scale(1.4) rotate(10deg);opacity:1}80%{transform:scale(1);opacity:1}100%{transform:translateY(-150px);opacity:0}}</style>
+<button id="mute" aria-label="Sound">🔊</button><div id="fx"></div><div id="gp" hidden><button id="gx">✕</button><select id="gto" aria-label="Send to"></select><div id="gl"></div></div>
+<script>
+const GIFTS=[['🌹','Rose',1e5,[72,76,79]],['🪄','Magic Guide',5e5,[84,88,91,96]],['🎁','Fun Box',1e6,[67,72,67,76,79]],['🧸','Love Bear',2.5e6,[76,74,72,74,76,76,76]],['❤️','Heart',5e6,[69,73,76,81,76,81]],['🐉','Dragon',15e6,[45,48,45,52,51,57,64]],['🏰','Golden Palace',45e6,[60,64,67,72,67,72,76,84]],['🤴','King Gift',50e6,[67,67,67,72,79,77,76,74,84]]];
+let muted=false,ac,bgm,gsub=null;try{muted=localStorage.getItem('mute')==='1'}catch(e){}
+function play(notes,step=.14,type='triangle',vol=.15){if(muted)return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();notes.forEach((n,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*step;o.type=type;o.frequency.value=440*Math.pow(2,(n-69)/12);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+step*1.8);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+step*2)})}
+const paintMute=()=>$('mute').textContent=muted?'🔇':'🔊';paintMute();
+$('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('mute',muted?'1':'0')}catch(e){}paintMute()};
+const loop=()=>{if(!$('game').hidden)play([60,64,67,71,69,67,64,62,65,69,72,71,67,64,62,67],.25,'sine',.07)};
+$('play').addEventListener('click',()=>{loop();clearInterval(bgm);bgm=setInterval(loop,4000)});$('close').addEventListener('click',()=>clearInterval(bgm));
+function showGift(g){const f=$('fx');f.textContent=g[0];f.classList.remove('on');void f.offsetWidth;f.classList.add('on');play(g[3])}
+async function openGifts(){try{const s=$('gto');s.textContent='';const me_=auth.currentUser.uid,add=(id,n)=>{if([...s.options].some(o=>o.value===id))return;const o=el('option',n);o.value=id;s.append(o)};add(me_,'Send to: Myself');if(room!==me_)add(room,'Send to: Host');(await db.collection('rooms/'+room+'/seats').get()).forEach(x=>add(x.data().uid,'Send to: '+x.data().name));$('gp').hidden=false}catch(e){fail(e)}}
+let sending=false;
+GIFTS.forEach(g=>{const b=el('button','',async()=>{if(sending)return;sending=true;try{const F=firebase.firestore.FieldValue,me_=auth.currentUser.uid,u=db.doc('users/'+me_),c=(await u.get()).data().coins;if(c<g[2])return pop('Not enough coins');const to=$('gto').value,name=$('gto').selectedOptions[0].textContent.replace('Send to: ',''),w=db.batch();w.update(u,{coins:F.increment(-g[2]),exp:F.increment(g[2])});w.set(rankRef(room).doc(me_),{sid:$('sid').textContent,name:myName,amount:F.increment(g[2])},{merge:true});w.set(db.collection('rooms/'+room+'/msgs').doc(),{uid:me_,name:myName,text:'sent '+g[0]+' '+g[1]+' to '+(to===me_?'themselves':name),gift:g[1],at:F.serverTimestamp()});w.set(db.collection('gifts').doc(),{from:me_,fromName:myName,to,gift:g[0]+' '+g[1],at:F.serverTimestamp()});await w.commit();$('coin').textContent=fm(c-g[2]);levelUp(g[2]).catch(()=>{});$('gp').hidden=true}catch(e){fail(e)}finally{sending=false}});b.append(el('i',g[0]),el('div',g[1]),el('div','🪙 '+fm(g[2])));$('gl').append(b)});
+$('gbtn').onclick=openGifts;$('gx').onclick=()=>$('gp').hidden=true;$('leave').addEventListener('click',()=>{$('gp').hidden=true;if(gsub){gsub();gsub=null}});
+const enter1=enter;enter=(id,title,theme)=>{enter1(id,title,theme);let first=true;subs.push(db.collection('rooms/'+id+'/msgs').orderBy('at').limitToLast(1).onSnapshot(q=>{if(first){first=false;return}q.docChanges().forEach(c=>{const g=c.type==='added'&&GIFTS.find(x=>x[1]===c.doc.data().gift);if(g)showGift(g)})},fail))};
+gifts=async s=>{add(s,'h2','MY GIFTS');try{const q=await db.collection('gifts').where('to','==',auth.currentUser.uid).limit(50).get();q.forEach(x=>add(s,'div',x.data().gift+' from '+x.data().fromName,null,'card'));if(q.empty)add(s,'div','No gifts yet.',null,'card')}catch(e){fail(e)}};
+</script>
+<script>
+const today=()=>new Date().toDateString(),readTH=()=>{try{return JSON.parse(localStorage.getItem('th')||'[]').filter(x=>x.d===today())}catch(e){return[]}};
+function saveTH(t){try{localStorage.setItem('th',JSON.stringify([{d:today(),t:new Date().toLocaleTimeString()+' · '+t},...readTH()].slice(0,100)))}catch(e){}}
+function panel(rows){const l=$('thl'),k=rows.join('|');if(l.dataset.k===k){l.textContent='';l.dataset.k='';return}l.dataset.k=k;l.textContent='';rows.forEach(r=>{const p=el('div',r);p.className='box';l.append(p)})}
+$('myh').onclick=()=>{const h=readTH().map(x=>x.t);panel(h.length?h:['No history today.'])};
+$('top').onclick=async()=>{try{const q=await db.collection('wins').orderBy('at','desc').limit(200).get(),m={};q.forEach(x=>{const v=x.data();if(!v.at||v.at.toDate().toDateString()!==today())return;m[v.uid]=m[v.uid]||{n:v.name,a:0};m[v.uid].a+=v.amount});const r=Object.values(m).sort((a,b)=>b.a-a.a).slice(0,20).map((x,i)=>(i+1)+'. '+x.n+' · '+fm(x.a));panel(r.length?r:['No 10M+ wins today.'])}catch(e){fail(e)}};
+$('menu').onclick=()=>{const g=$('gp2');g.hidden=!g.hidden};
+const g2=el('div','');g2.id='gp2';g2.className='box';g2.hidden=true;[['💎 Treasure Hunter',()=>{g2.hidden=true;$('play').click()}],['🎲 Ludo'],['🎯 Carrom'],['🏎️ Racing Car']].forEach(([n,fn])=>g2.append(el('button',n,fn||(()=>pop('Coming soon')))));$('menu').after(g2);
+const enter2=enter;enter=(id,title,theme)=>{enter2(id,title,theme);db.collection('rooms/'+id+'/msgs').add({uid:auth.currentUser.uid,name:myName,text:'👋 entered the room',at:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{})};
+</script>
+<style>#room{position:fixed;inset:0;z-index:3;border-radius:0;overflow:auto;display:flex;flex-direction:column;padding:10px}#room[hidden]{display:none}
+#room h3{margin:0 56px 0 0;text-align:left;background:#0006;border-radius:30px;padding:8px 14px;font-size:15px;align-self:flex-start}
+#room .seats{gap:8px 4px;margin:14px 0 8px}#room .seats i{width:48px;height:48px;font-size:18px;background:#ffffff22}#host i{width:62px;height:62px}
+#rkbox{position:fixed;right:8px;bottom:130px;width:66px;background:#0007;border-radius:14px;padding:6px;font-size:10px;margin:0;z-index:4}#rkbox::first-line{font-size:30px}#rk{display:block}
+#room #chat{flex:1;min-height:110px;height:auto;margin:6px 76px 6px 0;background:transparent;font-size:14px}#chat div{background:#0007;border-radius:12px;padding:5px 9px;margin:3px 0;display:table}
+#bar2{display:flex;gap:8px;justify-content:flex-end}#bar2 button{width:46px;height:46px;border-radius:50%;padding:0;margin:0;background:#0008;font-size:22px}#bar2 #gbtn{background:linear-gradient(135deg,#ff5fa2,#ffb300)}
+#msgrow{display:flex;gap:6px}#msgrow input{margin:0;flex:1}#msgrow button{width:auto;margin:0}#gp2{position:fixed;left:10px;right:10px;bottom:120px;z-index:6;background:#1b1150}
+#room #leave{position:fixed;right:60px;top:10px;width:44px;height:44px;border-radius:50%;padding:0;z-index:4;background:#0008}
+#big{top:56px;border:2px solid #fff6c9;border-radius:40px;animation:slide .6s ease-out}@keyframes slide{from{transform:translateX(110%)}}#big::after{content:' ▶ Play';display:inline-block;background:#d8285a;color:#fff;border-radius:20px;padding:3px 10px;margin-left:6px}</style>
+<script>{const R=$('room'),rk=$('rk').parentElement;rk.id='rkbox';
+const row=el('div','');row.id='msgrow';row.append($('text'),$('send'));
+const bar=el('div','');bar.id='bar2';
+const g=$('gbtn'),m=$('menu'),p=$('play');g.textContent='🎁';m.textContent='⠿';p.textContent='💎';p.setAttribute('aria-label','Treasure Hunter');g.setAttribute('aria-label','Send gift');
+bar.append(el('button','💬',()=>$('text').focus()),p,m,g);R.append($('chat'),row,bar);$('leave').removeAttribute('data-t');$('leave').textContent='⏻';$('leave').setAttribute('aria-label','Leave room');
+$('big').onclick=()=>{$('big').hidden=true;if(!room)pop('Open a room to play');else $('play').click()}}</script>
+<style>progress{accent-color:#ffc83d}</style><script>
+const lvOf=e=>Math.floor(Math.sqrt((e||0)/1e6)),needFor=l=>l*l*1e6;
+async function levelUp(added){const e=(await uref().get()).data().exp||0;if(lvOf(e)>lvOf(e-added))pop('🎉 Level up! You are now Lv.'+lvOf(e))}
+function levelPage(s){add(s,'h2','LEVEL');const e=me.exp||0,l=lvOf(e),c=add(s,'div','',null,'card');c.style.textAlign='center';add(c,'div',myName);add(c,'div','💠').style.fontSize='80px';add(c,'b','Lv.'+l,null,'big');add(c,'div',(needFor(l+1)-e).toLocaleString()+' EXP to upgrade');const p=add(c,'progress','');p.max=needFor(l+1)-needFor(l);p.value=e-needFor(l);p.style.width='100%';add(c,'div','Lv.'+(l+1)).style.textAlign='right';
+[['Avatar Frame',[35,45,55,65,75,85],'⭕'],['Vehicle',[8,18,28,38,48,58],'🚘']].forEach(([t,a,ic])=>{add(s,'h3',t);const g=add(s,'div','',null,'two');g.style.gridTemplateColumns='1fr 1fr 1fr';a.forEach((n,i)=>{const x=add(g,'div','Lv'+n+'\n'+ic+'\n'+'★'.repeat(Math.min(5,1+(i>>0)))+'\n'+(l>=n?'Unlocked':'🔒'),null,'card');x.style.cssText='white-space:pre-line;text-align:center;opacity:'+(l>=n?1:.55)})});add(s,'div','Send gifts to earn EXP: 1 coin = 1 EXP.',null,'card')}
+const profile0=profile;profile=function(s){profile0(s);row(s,'🏅 Level Lv.'+lvOf(me.exp),()=>go(levelPage))};
+async function rocketPage(s){add(s,'h2','🚀 ROOM ROCKET');const t=add(s,'div','',null,'card'),tick=()=>{if(!t.isConnected)return clearInterval(iv);const x=Math.floor((864e5-(Date.now()+216e5)%864e5)/1000);t.textContent='Reset in '+[x/3600,x/60%60,x%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':')},iv=setInterval(tick,1000);tick();
+try{const q=await rankRef(room).orderBy('amount','desc').get(),list=q.docs.map(x=>x.data()),v=list.reduce((a,x)=>a+x.amount,0);let prev=0;NEED.forEach((n,k)=>{const top=n*1e6,c=add(s,'div','Level '+(k+1)+' · '+fm(top-prev)+(v>=top?' ✅':''),null,'card'),p=add(c,'progress','');p.max=top-prev;p.value=Math.max(0,Math.min(v-prev,top-prev));p.style.width='100%';prev=top});
+add(s,'h3','Ranking');list.slice(0,20).forEach((x,i)=>add(s,'div',(i?(i+1)+'. ':'👑 ')+x.name+' · ID '+x.sid+' · '+fm(x.amount),null,'card'));if(!list.length)add(s,'div','No gifts yet today.',null,'card')}catch(e){fail(e)}}
+$('rkbox').onclick=()=>{stack=[];go(rocketPage)};
+</script>
+<style>#king{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle,#ffcf4d99,#1b0636ee 70%);color:#fff;pointer-events:none;animation:king 6s forwards}#king[hidden]{display:none}#king i{font:90px sans-serif;animation:bob .7s infinite alternate}#king b{font-size:30px;color:#ffe27a}#king span{width:130px;height:130px;border-radius:50%;border:6px solid #ffd34d;box-shadow:0 0 50px #ffd34d;background:#6a2bd9;font:bold 60px/118px sans-serif}
+@keyframes king{0%{transform:translateY(100%);opacity:0}15%,80%{transform:none;opacity:1}100%{transform:translateY(-100%);opacity:0}}@keyframes bob{to{transform:translateY(-14px) scale(1.1)}}</style><div id="king" hidden></div><script>
+const rankRef=id=>db.collection('rooms/'+id+'/days/'+Math.floor((Date.now()+216e5)/864e5)+'/rank');
+function showKing(k){if(!k)return;const o=$('king');o.textContent='';o.append(el('i','👑'),el('span',k.name[0]),el('b',k.name),el('div','ID: '+k.sid),el('div','🚀 Rocket King · '+fm(k.amount)));o.hidden=false;o.style.animation='none';void o.offsetWidth;o.style.animation='';play([60,64,67,72,67,72,76,79],.18);setTimeout(()=>o.hidden=true,6000)}
 </script>
 </body></html>
